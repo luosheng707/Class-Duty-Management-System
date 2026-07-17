@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}值班安排 - 值班管理系统{% endblock %}
+
+{% block page_title %}值班安排{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>值班表</span>
+        <div style="display: flex; gap: 10px;">
+            <a href="{{ url_for('student_schedules', view='week', date=current_date.strftime('%Y-%m-%d')) }}" 
+               class="btn {% if view == 'week' %}btn-primary{% else %}btn-secondary{% endif %}" 
+               style="padding: 6px 12px; font-size: 12px;">周视图</a>
+            <a href="{{ url_for('student_schedules', view='month', date=current_date.strftime('%Y-%m-%d')) }}" 
+               class="btn {% if view == 'month' %}btn-primary{% else %}btn-secondary{% endif %}" 
+               style="padding: 6px 12px; font-size: 12px;">月视图</a>
+        </div>
+    </div>
+    
+    <div style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center;">
+        <button onclick="changeDate(-1)" class="btn btn-secondary" style="padding: 6px 12px;">← 上一{{ '周' if view == 'week' else '月' }}</button>
+        <span style="font-weight: 600; min-width: 200px; text-align: center;">
+            {{ current_date.strftime('%Y年%m月%d日') if view == 'week' else current_date.strftime('%Y年%m月') }}
+        </span>
+        <button onclick="changeDate(1)" class="btn btn-secondary" style="padding: 6px 12px;">下一{{ '周' if view == 'week' else '月' }} →</button>
+    </div>
+
+    {% if schedules %}
+        <div style="overflow-x: auto;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>学生1</th>
+                        <th>学生2</th>
+                        <th>学生3</th>
+                        <th>学生4</th>
+                        <th>学生5</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr>
+                        <td>{{ schedule.date.strftime('%Y-%m-%d') }}<br><small style="color: #999;">{{ ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][schedule.date.weekday()] }}</small></td>
+                        {% for i in range(5) %}
+                        <td>
+                            {% if schedule.assignments|length > i %}
+                                {% set assignment = schedule.assignments[i] %}
+                                <div style="padding: 8px; background: {% if student and assignment.student_id == student.id %}#e8f5e9{% else %}#f8f9fa{% endif %}; border-radius: 4px; border: {% if student and assignment.student_id == student.id %}2px solid #27ae60{% else %}1px solid #ddd{% endif %};">
+                                    <strong {% if student and assignment.student_id == student.id %}style="color: #27ae60;"{% endif %}>{{ assignment.student.name }}</strong><br>
+                                    <small style="color: #667eea;">{{ assignment.task.name }}</small>
+                                </div>
+                            {% else %}
+                                <div style="padding: 8px; background: #f8f9fa; border-radius: 4px; color: #999;">
+                                    -
+                                </div>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 40px; color: #999;">
+            该时间段暂无值班表
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function changeDate(direction) {
+        var currentDate = new Date('{{ current_date.strftime("%Y-%m-%d") }}');
+        {% if view == 'week' %}
+            currentDate.setDate(currentDate.getDate() + (direction * 7));
+        {% else %}
+            currentDate.setMonth(currentDate.getMonth() + direction);
+        {% endif %}
+        var dateStr = currentDate.toISOString().split('T')[0];
+        window.location.href = '{{ url_for("student_schedules", view=view) }}&date=' + dateStr;
+    }
+</script>
+{% endblock %}
+

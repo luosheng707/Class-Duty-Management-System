@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}学生管理 - 值班管理系统{% endblock %}
+
+{% block page_title %}学生管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">添加学生</div>
+    <form method="POST" id="addStudentForm">
+        <input type="hidden" name="action" value="add">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div class="form-group">
+                <label for="name">姓名 *</label>
+                <input type="text" id="name" name="name" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="student_number">学号</label>
+                <input type="text" id="student_number" name="student_number" class="form-control">
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 6px;">
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="create_account" name="create_account" onchange="toggleAccountFields()" style="margin-right: 8px; width: auto;">
+                    <span>同时创建登录账号</span>
+                </label>
+            </div>
+            
+            <div id="accountFields" style="display: none; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div class="form-group">
+                    <label for="account_username">用户名 *</label>
+                    <input type="text" id="account_username" name="account_username" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="account_password">密码 *</label>
+                    <input type="password" id="account_password" name="account_password" class="form-control">
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">添加学生</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function toggleAccountFields() {
+        var checkbox = document.getElementById('create_account');
+        var fields = document.getElementById('accountFields');
+        if (checkbox.checked) {
+            fields.style.display = 'grid';
+            fields.style.gridTemplateColumns = 'repeat(auto-fit, minmax(200px, 1fr))';
+            document.getElementById('account_username').required = true;
+            document.getElementById('account_password').required = true;
+        } else {
+            fields.style.display = 'none';
+            document.getElementById('account_username').required = false;
+            document.getElementById('account_password').required = false;
+        }
+    }
+</script>
+
+<div class="card">
+    <div class="card-header">学生列表</div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>姓名</th>
+                <th>学号</th>
+                <th>账号状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if students %}
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.id }}</td>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.student_number or '-' }}</td>
+                    <td>
+                        {% if student.user %}
+                            <span style="color: #27ae60; font-weight: 600;">已关联</span><br>
+                            <small style="color: #999;">账号: {{ student.user.username }}</small>
+                        {% else %}
+                            <span style="color: #e74c3c;">未关联</span><br>
+                            <small style="color: #999;">学生可注册关联</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ student.created_at.strftime('%Y-%m-%d') if student.created_at else '-' }}</td>
+                    <td>
+                        <form method="POST" style="display: inline;" onsubmit="return confirm('确定要删除这个学生吗？{% if student.user %}同时会删除关联的账号！{% endif %}');">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="student_id" value="{{ student.id }}">
+                            <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: #999;">暂无学生，请添加</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}学生主页 - 值班管理系统{% endblock %}
+
+{% block page_title %}我的主页{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">我的信息</div>
+    {% if student %}
+        <div style="padding: 15px;">
+            <p><strong>姓名：</strong>{{ student.name }}</p>
+            {% if student.student_number %}
+                <p><strong>学号：</strong>{{ student.student_number }}</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div style="padding: 15px; color: #999;">
+            <p>您还没有关联学生信息，请联系管理员</p>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">未来一周的值班安排</div>
+    {% if assignments %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>任务</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for assignment in assignments %}
+                <tr>
+                    <td>{{ assignment.schedule.date.strftime('%Y-%m-%d') }}<br><small style="color: #999;">{{ ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][assignment.schedule.date.weekday()] }}</small></td>
+                    <td><strong>{{ assignment.task.name }}</strong></td>
+                    <td>
+                        {% if assignment.schedule.date == datetime.now().date() %}
+                            <span style="color: #e74c3c; font-weight: 600;">今天</span>
+                        {% elif assignment.schedule.date < datetime.now().date() %}
+                            <span style="color: #95a5a6;">已完成</span>
+                        {% else %}
+                            <span style="color: #27ae60;">待执行</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div style="text-align: center; padding: 40px; color: #999;">
+            暂无值班安排
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">快速访问</div>
+    <div>
+        <a href="{{ url_for('student_schedules') }}" class="btn btn-primary">查看完整值班表</a>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}值班排班 - 值班管理系统{% endblock %}
+
+{% block page_title %}值班排班{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">生成值班表</div>
+    <form id="generateForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <div class="form-group">
+            <label>循环天数</label>
+            <input type="number" id="cycle_days" class="form-control" value="7" min="1" required>
+        </div>
+        <div class="form-group">
+            <label>开始日期</label>
+            <input type="date" id="start_date" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label>结束日期</label>
+            <input type="date" id="end_date" class="form-control" required>
+        </div>
+        <div class="form-group" style="display: flex; align-items: flex-end;">
+            <button type="button" onclick="generateSchedule()" class="btn btn-success" style="width: 100%;">一键生成</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>值班表</span>
+        <div style="display: flex; gap: 10px;">
+            <a href="{{ url_for('admin_schedules', view='week', date=current_date.strftime('%Y-%m-%d')) }}" 
+               class="btn {% if view == 'week' %}btn-primary{% else %}btn-secondary{% endif %}" 
+               style="padding: 6px 12px; font-size: 12px;">周视图</a>
+            <a href="{{ url_for('admin_schedules', view='month', date=current_date.strftime('%Y-%m-%d')) }}" 
+               class="btn {% if view == 'month' %}btn-primary{% else %}btn-secondary{% endif %}" 
+               style="padding: 6px 12px; font-size: 12px;">月视图</a>
+        </div>
+    </div>
+    
+    <div style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center;">
+        <button onclick="changeDate(-1)" class="btn btn-secondary" style="padding: 6px 12px;">← 上一{{ '周' if view == 'week' else '月' }}</button>
+        <span style="font-weight: 600; min-width: 200px; text-align: center;">
+            {{ current_date.strftime('%Y年%m月%d日') if view == 'week' else current_date.strftime('%Y年%m月') }}
+        </span>
+        <button onclick="changeDate(1)" class="btn btn-secondary" style="padding: 6px 12px;">下一{{ '周' if view == 'week' else '月' }} →</button>
+    </div>
+
+    {% if schedules %}
+        <div style="overflow-x: auto;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>学生1</th>
+                        <th>学生2</th>
+                        <th>学生3</th>
+                        <th>学生4</th>
+                        <th>学生5</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr>
+                        <td>{{ schedule.date.strftime('%Y-%m-%d') }}<br><small style="color: #999;">{{ ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][schedule.date.weekday()] }}</small></td>
+                        {% for i in range(5) %}
+                        <td>
+                            {% if schedule.assignments|length > i %}
+                                {% set assignment = schedule.assignments[i] %}
+                                <div style="padding: 8px; background: #f8f9fa; border-radius: 4px; margin-bottom: 5px;">
+                                    <strong>{{ assignment.student.name }}</strong><br>
+                                    <small style="color: #667eea;">{{ assignment.task.name }}</small>
+                                </div>
+                                <select class="form-control" style="font-size: 12px; padding: 4px;" 
+                                        onchange="updateAssignment({{ assignment.id }}, this.value.split(',')[0], this.value.split(',')[1])">
+                                    <option value="{{ assignment.student_id }},{{ assignment.task_id }}">当前</option>
+                                    {% for student in students %}
+                                        {% for task in tasks %}
+                                            <option value="{{ student.id }},{{ task.id }}">{{ student.name }} - {{ task.name }}</option>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                <div style="padding: 8px; background: #f8f9fa; border-radius: 4px;">
+                                    <select class="form-control" style="font-size: 12px; padding: 4px;" 
+                                            onchange="addAssignment({{ schedule.id }}, this.value.split(',')[0], this.value.split(',')[1])">
+                                        <option value="">添加</option>
+                                        {% for student in students %}
+                                            {% for task in tasks %}
+                                                <option value="{{ student.id }},{{ task.id }}">{{ student.name }} - {{ task.name }}</option>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                        <td>
+                            {% if schedule.published %}
+                                <span style="color: #27ae60; font-weight: 600;">已发布</span>
+                            {% else %}
+                                <span style="color: #e74c3c;">未发布</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not schedule.published %}
+                                <button onclick="publishSchedule({{ schedule.id }})" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;">发布</button>
+                            {% else %}
+                                <button onclick="unpublishSchedule({{ schedule.id }})" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">取消发布</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 40px; color: #999;">
+            该时间段暂无值班表，请生成
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    // 设置默认日期
+    document.getElementById('start_date').valueAsDate = new Date();
+    var endDate = new Date();
+    endDate.setDate(endDate.getDate() + 30);
+    document.getElementById('end_date').valueAsDate = endDate;
+
+    function generateSchedule() {
+        var cycleDays = document.getElementById('cycle_days').value;
+        var startDate = document.getElementById('start_date').value;
+        var endDate = document.getElementById('end_date').value;
+
+        fetch('{{ url_for("generate_schedule") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                cycle_days: cycleDays,
+                start_date: startDate,
+                end_date: endDate
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('生成失败');
+        });
+    }
+
+    function publishSchedule(scheduleId) {
+        fetch('{{ url_for("publish_schedule") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                schedule_id: scheduleId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+
+    function unpublishSchedule(scheduleId) {
+        if (!confirm('确定要取消发布这个值班表吗？')) {
+            return;
+        }
+        fetch('{{ url_for("publish_schedule") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                schedule_id: scheduleId,
+                published: false
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+
+    function updateAssignment(assignmentId, studentId, taskId) {
+        fetch('{{ url_for("update_assignment") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                assignment_id: assignmentId,
+                student_id: studentId,
+                task_id: taskId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+
+    function addAssignment(scheduleId, studentId, taskId) {
+        // 这里需要先创建一个assignment，简化处理：刷新页面
+        if (studentId && taskId) {
+            alert('请使用更新功能添加任务');
+        }
+    }
+
+    function changeDate(direction) {
+        var currentDate = new Date('{{ current_date.strftime("%Y-%m-%d") }}');
+        {% if view == 'week' %}
+            currentDate.setDate(currentDate.getDate() + (direction * 7));
+        {% else %}
+            currentDate.setMonth(currentDate.getMonth() + direction);
+        {% endif %}
+        var dateStr = currentDate.toISOString().split('T')[0];
+        window.location.href = '{{ url_for("admin_schedules", view=view) }}&date=' + dateStr;
+    }
+</script>
+{% endblock %}
+

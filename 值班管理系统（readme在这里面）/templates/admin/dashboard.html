@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}管理员值班管理系统{% endblock %}
+
+{% block page_title %}首页{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ total_students }}</h3>
+        <p>班级成员</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ total_schedules }}</h3>
+        <p>值班表数量</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ active_cycles }}</h3>
+        <p>活跃循环</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">快速操作</div>
+    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+        <a href="{{ url_for('admin_students') }}" class="btn btn-primary">管理学生</a>
+        <a href="{{ url_for('admin_schedules') }}" class="btn btn-primary">值班排班</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">系统说明</div>
+    <div style="line-height: 1.8; color: #555;">
+        <p><strong>1. 值班管理：</strong>在"学生管理"页面可以添加和删除班级成员。</p>
+        <p><strong>2. 智能排班：</strong>在"值班排班"页面可以设置循环天数，一键生成值班表，支持周视图和月视图查看，并可以手动调整任务分配和换班。</p>
+        <p><strong>3. 任务管理：</strong>系统预设了五项任务（扫地、擦黑板、拖地、清理垃圾、整理桌椅），每天自动为5名学生随机分配任务。</p>
+    </div>
+</div>
+{% endblock %}
+
